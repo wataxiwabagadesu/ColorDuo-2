@@ -7,6 +7,11 @@ on:
   pull_request:
     paths-ignore: ['**/*.md', 'docs/**', 'LICENSE', 'module-SUMMARY']
   workflow_dispatch:
+    inputs:
+      modern_only:
+        description: Build only the Modern APK
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,11 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - flavor: modern
-            variant: Modern
-          - flavor: legacy
-            variant: Legacy
+        flavor: ${{ fromJSON(inputs.modern_only && '["modern"]' || '["modern","legacy"]') }}
     needs: checks
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -38,7 +39,9 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/android
       - name: Build
-        run: ./gradlew --no-daemon :app:test${{ matrix.variant }}DebugUnitTest :app:assemble${{ matrix.variant }}Debug
+        env:
+          VARIANT: ${{ matrix.flavor == 'modern' && 'Modern' || 'Legacy' }}
+        run: ./gradlew --no-daemon ":app:test${VARIANT}DebugUnitTest" ":app:assemble${VARIANT}Debug"
       - name: Verify and package
         id: package
         run: python3 scripts/ci/artifacts.py package --variant debug --flavor "${{ matrix.flavor }}"
