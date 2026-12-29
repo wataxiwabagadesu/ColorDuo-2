@@ -2,7 +2,7 @@ name: Build ColorDuo
 
 on:
   push:
-    branches: [main]
+    branches: [main, build/ace3-modern]
     paths-ignore: ['**/*.md', 'docs/**', 'LICENSE', 'module-SUMMARY']
   pull_request:
     paths-ignore: ['**/*.md', 'docs/**', 'LICENSE', 'module-SUMMARY']
@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flavor: ${{ fromJSON(inputs.modern_only && '["modern"]' || '["modern","legacy"]') }}
+        flavor: ${{ fromJSON((inputs.modern_only || github.ref == 'refs/heads/build/ace3-modern') && '["modern"]' || '["modern","legacy"]') }}
     needs: checks
     runs-on: ubuntu-24.04
     timeout-minutes: 25
